@@ -1,0 +1,141 @@
+{{define "finding"}}
+<li class="finding {{.Status}}">
+  <div class="finding-top"><code class="algorithm">{{.Name}}</code><span class="badge {{.Status}}">{{.Label}}</span></div>
+  {{if .Code}}<span class="identifier">{{.Code}}</span>{{end}}
+  {{if .Detail}}<p class="finding-detail">{{.Detail}}</p>{{end}}
+</li>
+{{end}}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Inspect the TLS options your browser offered, the connection it negotiated, and its post-quantum key-exchange capability.">
+  <title>Your TLS report · TLS Lens</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#report">Skip to report</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="TLS Lens home"><span class="brand-mark" aria-hidden="true"></span>TLS Lens</a>
+    <span class="header-caption">A closer look at your connection</span>
+  </header>
+
+  <main id="report" class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Browser capability report</p>
+      <h1 id="page-title">See what your browser offers.</h1>
+      <p class="intro-copy">The TLS options offered on this connection, alongside the settings actually selected.</p>
+      <div class="metadata">
+        <span><span class="meta-label">Observed</span> <time datetime="{{.Report.CapturedAt}}">{{.Report.CapturedAt}}</time></span>
+        <span><span class="meta-label">Server name</span> <code>{{if .Report.ServerName}}{{.Report.ServerName}}{{else}}Not provided{{end}}</code></span>
+        <span><span class="meta-label">HTTP</span> <code>{{.Report.HTTPProtocol}}</code></span>
+      </div>
+    </section>
+
+    <section class="result-panel" aria-labelledby="result-title">
+      <div class="section-heading"><h2 id="result-title">Negotiated on this connection</h2><span class="section-caption">{{if .Report.Negotiated.Resumed}}Resumed session{{else}}Full handshake{{end}}</span></div>
+      <div class="connection-summary {{.Report.Summary.Status}}">
+        <span class="badge {{.Report.Summary.Status}}">{{.Report.Summary.Label}}</span>
+        <h3>{{.Report.Summary.Name}}</h3>
+        <p>{{.Report.Summary.Detail}}</p>
+      </div>
+      <div class="negotiated-grid">
+        <div class="selected-item {{.Report.Negotiated.KeyExchange.Status}}">
+          <h3>Key exchange</h3>
+          <code>{{.Report.Negotiated.KeyExchange.Name}}</code>
+          <span class="badge {{.Report.Negotiated.KeyExchange.Status}}">{{.Report.Negotiated.KeyExchange.Label}}</span>
+          <p>{{.Report.Negotiated.KeyExchange.Detail}}</p>
+        </div>
+        <div class="selected-item {{.Report.Negotiated.CipherSuite.Status}}">
+          <h3>Cipher suite</h3>
+          <code>{{.Report.Negotiated.CipherSuite.Name}}</code>
+          <span class="badge {{.Report.Negotiated.CipherSuite.Status}}">{{.Report.Negotiated.CipherSuite.Label}}</span>
+          <p>{{.Report.Negotiated.CipherSuite.Detail}}</p>
+        </div>
+        <div class="selected-item {{.Report.Negotiated.Version.Status}}">
+          <h3>TLS version</h3>
+          <code>{{.Report.Negotiated.Version.Name}}</code>
+          <p>{{.Report.Negotiated.Version.Detail}}</p>
+        </div>
+        <div class="selected-item neutral">
+          <h3>Application protocol</h3>
+          <code>{{if .Report.Negotiated.ALPN}}{{.Report.Negotiated.ALPN}}{{else}}Not negotiated{{end}}</code>
+          <p>The application protocol selected through ALPN.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="legend-panel" aria-labelledby="legend-title">
+      <h2 id="legend-title">What the colors mean</h2>
+      <div class="legend-grid">
+        <div><span class="badge pq">Green · Post-quantum</span><p>A recognized post-quantum or hybrid public-key algorithm. A green negotiated key exchange helps protect recorded traffic against future quantum decryption. It does not establish that the connection also uses post-quantum authentication.</p></div>
+        <div><span class="badge classical">Red · Classical</span><p>A public-key choice vulnerable to a sufficiently powerful future quantum computer. Red does not mean the connection is broken today. Offered classical options can be compatibility fallbacks even when a green key exchange is selected.</p></div>
+        <div><span class="badge neutral">Neutral · Context matters</span><p>Protocol metadata, unknown values, and GREASE placeholders are not proof of post-quantum support. TLS 1.3 cipher suites describe symmetric encryption and hashing; their post-quantum key exchange is shown separately.</p></div>
+      </div>
+    </section>
+
+    <div class="offer-intro">
+      <div><p class="eyebrow">The browser's offer</p><h2>Available for negotiation</h2></div>
+      <p>Values are shown in the order received. An offer advertises support; it does not prove every combination can connect.</p>
+    </div>
+
+    <div class="offer-grid">
+      <section class="panel" aria-labelledby="groups-title">
+        <div class="section-heading"><h3 id="groups-title">Key-exchange groups</h3><span class="count" aria-label="Number of groups">{{len .Report.Offered.Groups}}</span></div>
+        <p class="section-copy">Look here for post-quantum and hybrid key agreement.</p>
+        <ul class="findings">{{range .Report.Offered.Groups}}{{template "finding" .}}{{else}}<li class="empty">No supported groups were observed.</li>{{end}}</ul>
+      </section>
+      <section class="panel" aria-labelledby="signatures-title">
+        <div class="section-heading"><h3 id="signatures-title">Signature algorithms</h3><span class="count" aria-label="Number of signature algorithms">{{len .Report.Offered.SignatureSchemes}}</span></div>
+        <p class="section-copy">The authentication algorithms the browser advertised.</p>
+        <ul class="findings">{{range .Report.Offered.SignatureSchemes}}{{template "finding" .}}{{else}}<li class="empty">No signature algorithms were observed.</li>{{end}}</ul>
+      </section>
+    </div>
+
+    <section class="panel cipher-panel" aria-labelledby="ciphers-title">
+      <div class="section-heading"><h3 id="ciphers-title">Cipher suites</h3><span class="count" aria-label="Number of cipher suites">{{len .Report.Offered.CipherSuites}}</span></div>
+      <p class="section-copy">TLS 1.2 suites include public-key choices. TLS 1.3 suites leave key exchange and authentication to separate negotiation.</p>
+      <ul class="findings finding-grid">{{range .Report.Offered.CipherSuites}}{{template "finding" .}}{{else}}<li class="empty">No cipher suites were observed.</li>{{end}}</ul>
+    </section>
+
+    <div class="offer-grid secondary-grid">
+      <section class="panel" aria-labelledby="versions-title">
+        <div class="section-heading"><h3 id="versions-title">TLS versions</h3><span class="count">{{len .Report.Offered.Versions}}</span></div>
+        <ul class="findings">{{range .Report.Offered.Versions}}{{template "finding" .}}{{else}}<li class="empty">No versions were observed.</li>{{end}}</ul>
+      </section>
+      <section class="panel" aria-labelledby="alpn-title">
+        <div class="section-heading"><h3 id="alpn-title">Application protocols</h3><span class="count">{{len .Report.Offered.ALPN}}</span></div>
+        <p class="section-copy">The ALPN protocols offered to this server.</p>
+        <ul class="protocol-list">{{range .Report.Offered.ALPN}}<li><code>{{.}}</code></li>{{else}}<li class="empty">No ALPN protocols were observed.</li>{{end}}</ul>
+      </section>
+    </div>
+
+    <details class="panel disclosure">
+      <summary><span>TLS extensions <span class="count">{{len .Report.Offered.Extensions}}</span></span></summary>
+      <p class="section-copy">Extension identifiers from the ClientHello. Presence alone does not prove a feature was negotiated.</p>
+      <ul class="findings finding-grid">{{range .Report.Offered.Extensions}}{{template "finding" .}}{{else}}<li class="empty">No extension identifiers were observed.</li>{{end}}</ul>
+    </details>
+    <details class="panel disclosure">
+      <summary><span>EC point formats <span class="count">{{len .Report.Offered.PointFormats}}</span></span></summary>
+      <p class="section-copy">Point-encoding metadata from older TLS negotiation.</p>
+      <ul class="findings finding-grid">{{range .Report.Offered.PointFormats}}{{template "finding" .}}{{else}}<li class="empty">No EC point formats were observed.</li>{{end}}</ul>
+    </details>
+
+    <section class="export-panel" aria-labelledby="export-title">
+      <div><p class="eyebrow">Take a closer look</p><h2 id="export-title">Your report, as JSON.</h2><p>Download the exact snapshot shown on this page. Live JSON reports the connection used for that request.</p></div>
+      <div class="actions"><a class="button" href="{{.JSONDownload}}" download="tls-report.json">Download this report</a><a class="text-link" href="/api/tls">Open live JSON <span aria-hidden="true">↗</span></a></div>
+    </section>
+    <details class="panel disclosure raw-json"><summary>View this report's JSON</summary><pre><code>{{.JSON}}</code></pre></details>
+
+    <section class="scope-note" aria-labelledby="scope-title">
+      <h2 id="scope-title">About this observation</h2>
+      <p>This is the offer as seen by this server on one connection. A TLS-terminating proxy can substitute its own offer. This report does not actively test every algorithm, HTTP/3, or Encrypted Client Hello (ECH).</p>
+      {{if .Report.Notes}}<ul>{{range .Report.Notes}}<li>{{.}}</li>{{end}}</ul>{{end}}
+    </section>
+  </main>
+
+  <footer class="site-footer wrap"><span>TLS Lens <span class="version">{{.Version}}</span></span><span>A connection report, not a security certification.</span></footer>
+</body>
+</html>
